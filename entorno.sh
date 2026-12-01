@@ -396,4 +396,5 @@ ol_resumen_entorno() {
   echo "  Python:   $("$VENV/bin/python3" -c 'import sys; print(sys.version.split()[0])')"
   [[ -n "${PGBIN:-}" ]] && echo "  Postgres: $PGHOST:$PGPORT ($PGUSER/$PGDATABASE)"
   [[ -n "${PGDATA:-}" ]] && echo "  PGDATA:   $PGDATA"
+  return 0
 }

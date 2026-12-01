@@ -261,3 +261,112 @@ entorno y no se almacenan en el código fuente.
 
 Los archivos generados dentro de data/ están excluidos
 del control de versiones mediante .gitignore.
+
+### 14. Prueba de reproducibilidad
+
+Comando de ejecución completa:
+
+```bash
+bash ejecutar_todo_completo.sh
+```
+
+Resultados:
+
+- Snapshot: 2026-11-30.
+- Tiempo total: 4 minutos y 5.894 segundos.
+- Código de salida: 0.
+- Silver: 71 segundos.
+- Gold: 46 segundos.
+- Registros en PostgreSQL: 1211486.
+- Inconsistencias referenciales: 0.
+- Cinco consultas propias ejecutadas correctamente.
+
+La prueba se realizó en Ubuntu con las dependencias
+previamente instaladas.
+
+### 15. Verificación final de HDFS
+
+- Ruta: /medallion/gold/fecha=2026-11-30/
+- Tamaño: 33068208 bytes.
+- Archivos publicados: 5.
+- SHA-256 correcto en los cinco archivos.
+- Bloques validados: 5.
+- Bloques corruptos: 0.
+- Bloques perdidos: 0.
+- Replicación: 1.
+- Estado: HEALTHY.
+
+### 16. Adaptaciones del entorno
+
+- Corrección de la fecha del snapshot.
+- Adaptación a PostgreSQL instalado en Ubuntu.
+- Incorporación de las consultas propias.
+- Corrección del retorno de ol_resumen_entorno.
+- Solicitud interactiva de contraseña.
+
+### 17. Instalación inicial de PostgreSQL
+
+```bash
+sudo apt update
+sudo apt install postgresql postgresql-client
+sudo systemctl enable --now postgresql
+```
+
+Crear el usuario y la base de datos únicamente
+si todavía no existen:
+
+```bash
+sudo -u postgres createuser --pwprompt haddop
+sudo -u postgres createdb -O haddop openlibrary
+```
+
+Las contraseñas no deben almacenarse en el repositorio.
+
+### 18. Preparación inicial de las dependencias
+
+Instalar las herramientas básicas de Ubuntu:
+
+```bash
+sudo apt update
+sudo apt install git curl python3 python3-venv openssh-server
+```
+
+Desde la raíz del repositorio:
+
+```bash
+source entorno.sh
+ol_detectar_java
+ol_detectar_hadoop
+ol_detectar_venv "pyspark, psycopg"
+```
+
+Estas funciones detectan las herramientas instaladas
+e intentan instalar las dependencias faltantes.
+
+Verificar la configuración de Hadoop:
+
+- fs.defaultFS: hdfs://localhost:8020
+- dfs.replication: 1
+- NameNode: directorio hdfs/namenode del usuario.
+- DataNode: directorio hdfs/datanode del usuario.
+
+Consultar manual/manual.pdf para la configuración detallada.
+
+Una vez preparado PostgreSQL según la sección 17,
+ejecutar:
+
+```bash
+export OL_FECHA=2026-11-30
+export PGHOST=localhost
+export PGPORT=5432
+export PGUSER=haddop
+export PGDATABASE=openlibrary
+
+bash ejecutar_todo_completo.sh
+```
+
+El script reconstruye las tablas del esquema estrella.
+Debe ejecutarse sobre una base de datos dedicada al proyecto.
+
+La reproducibilidad fue comprobada en la máquina virtual
+configurada, no en una instalación nueva de Ubuntu.

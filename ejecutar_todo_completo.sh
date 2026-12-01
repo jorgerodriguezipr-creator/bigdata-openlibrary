@@ -17,13 +17,17 @@ echo "========== 0. Entorno =========="
 ol_detectar_java
 ol_detectar_hadoop
 ol_detectar_venv "pyspark, psycopg"
-ol_detectar_pg
+export PGBIN="/usr/bin"
+export PGHOST="${PGHOST:-localhost}"
+export PGPORT="${PGPORT:-5432}"
+export PGUSER="${PGUSER:-haddop}"
+export PGDATABASE="${PGDATABASE:-openlibrary}"
 
 export SPARK_LOCAL_IP="${SPARK_LOCAL_IP:-127.0.0.1}"
 export SPARK_DRIVER_MEMORY="${SPARK_DRIVER_MEMORY:-2g}"
 export OL_PARTICIONES="${OL_PARTICIONES:-8}"
 export OL_FECHA="${OL_FECHA:-2026-11-30}"
-FECHA="$OL_FECHA"FECHA="${OL_FECHA:-$(date +%F)}"
+FECHA="$OL_FECHA"
 
 ol_resumen_entorno
 echo "  Spark:    $("$VENV/bin/python3" -c 'import pyspark; print(pyspark.__version__)')"
@@ -35,8 +39,15 @@ ol_asegurar_hdfs
 hdfs dfs -ls / | head -10
 
 echo "========== 2. PostgreSQL =========="
-ol_asegurar_postgres
-ol_asegurar_roles_pg
+sudo systemctl start postgresql
+
+pg_isready -h "$PGHOST" -p "$PGPORT"
+
+if [[ -z "${PGPASSWORD:-}" ]]; then
+    read -r -s -p "Contraseña PostgreSQL: " PGPASSWORD
+    echo
+    export PGPASSWORD
+fi
 "$PGBIN/psql" -v ON_ERROR_STOP=1 -d "$PGDATABASE" -tAc 'select current_database()'
 
 echo "========== 3. ETL medallion (CSV local) =========="
@@ -56,6 +67,9 @@ mkdir -p /tmp/opencode
 "$PGBIN/psql" -v ON_ERROR_STOP=1 -f sql/consultas.sql > /tmp/opencode/consultas.out 2>&1
 echo "  Salida: /tmp/opencode/consultas.out ($(wc -l < /tmp/opencode/consultas.out) líneas)"
 grep '^===' /tmp/opencode/consultas.out || true
+
+echo "========== 8. Consultas propias del Caso B =========="
+"$PGBIN/psql" -v ON_ERROR_STOP=1 -f sql/consultas_caso_b.sql
 
 echo "========== FIN =========="
 echo "CSV local:  data/bronze, data/silver, data/gold"
