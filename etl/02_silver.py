@@ -14,6 +14,7 @@ Uso: python3 etl/02_silver.py
 
 import shutil
 import time
+import os
 
 from pyspark.sql import functions as F
 from pyspark.sql.window import Window
@@ -131,20 +132,34 @@ def limpiar_ediciones(spark):
 
 def limpiar_valoraciones(spark):
     df = leer_csv(spark, BRONZE, "ratings")
+
+    # Validacion propia del caso B
+    fecha_snapshot = os.environ["OL_FECHA"]
+
     df = validar(df, [
-        ("obra_invalida", F.coalesce(~F.col("obra_clave").rlike(r"^/works/OL\d+W$"), F.lit(True))),
+        ("obra_invalida", F.coalesce(
+            ~F.col("obra_clave").rlike(r"^/works/OL\d+W$"),
+            F.lit(True))),
         ("edicion_invalida", F.col("edicion_clave").isNotNull()
          & ~F.col("edicion_clave").rlike(r"^/books/OL\d+M$")),
         ("valor_fuera_de_rango", F.coalesce(
-            ~F.expr("try_cast(valoracion as int) between 1 and 5"), F.lit(True))),
+            ~F.expr("try_cast(valoracion as int) between 1 and 5"),
+            F.lit(True))),
         ("fecha_invalida", F.expr("try_cast(fecha as date)").isNull()),
+
+        # Nueva regla: rechazar valoraciones futuras
+        ("fecha_posterior_snapshot",
+         F.expr("try_cast(fecha as date)") >
+         F.to_date(F.lit(fecha_snapshot))),
     ])
+
     limpio = df.filter(F.col("motivo").isNull()).select(
         nulo_si_vacio(F.col("obra_clave")).alias("obra_clave"),
         nulo_si_vacio(F.col("edicion_clave")).alias("edicion_clave"),
         F.expr("try_cast(valoracion as int)").alias("valor"),
         F.expr("try_cast(fecha as date)").alias("fecha"),
     )
+
     return limpio, df.filter(F.col("motivo").isNotNull())
 
 

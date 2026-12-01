@@ -22,7 +22,8 @@ ol_detectar_pg
 export SPARK_LOCAL_IP="${SPARK_LOCAL_IP:-127.0.0.1}"
 export SPARK_DRIVER_MEMORY="${SPARK_DRIVER_MEMORY:-2g}"
 export OL_PARTICIONES="${OL_PARTICIONES:-8}"
-FECHA="${OL_FECHA:-$(date +%F)}"
+export OL_FECHA="${OL_FECHA:-2026-11-30}"
+FECHA="$OL_FECHA"FECHA="${OL_FECHA:-$(date +%F)}"
 
 ol_resumen_entorno
 echo "  Spark:    $("$VENV/bin/python3" -c 'import pyspark; print(pyspark.__version__)')"

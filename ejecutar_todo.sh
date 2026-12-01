@@ -17,7 +17,7 @@ ol_detectar_venv "pyspark"
 export SPARK_LOCAL_IP="${SPARK_LOCAL_IP:-127.0.0.1}"
 export SPARK_DRIVER_MEMORY="${SPARK_DRIVER_MEMORY:-2g}"
 export OL_PARTICIONES="${OL_PARTICIONES:-8}"
-
+export OL_FECHA="${OL_FECHA:-2026-11-30}"
 ol_resumen_entorno
 echo "  Spark:    $("$VENV/bin/python3" -c 'import pyspark; print(pyspark.__version__)')"
 
